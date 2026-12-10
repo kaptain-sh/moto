@@ -1,0 +1,34 @@
+replicas: 1
+topologySpreadConstraints: []
+nodeSelector:
+  node-role.kubernetes.io/control-plane: ""
+tolerations:
+  - operator: Exists
+controller:
+  image:
+    tag: 1.15.4
+    digest: ""
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  env:
+    - name: AWS_REGION
+      value: us-east-1
+    - name: AWS_ACCESS_KEY_ID
+      value: testing
+    - name: AWS_SECRET_ACCESS_KEY
+      value: testing
+    - name: AWS_EC2_METADATA_DISABLED
+      value: "true"
+    - name: AWS_ENDPOINT_URL
+      value: http://moto.moto-lab.svc:5000
+    - name: DISABLE_DRY_RUN
+      value: "true"
+settings:
+  clusterName: __LAB_NAME__
+  clusterEndpoint: https://kubernetes.default.svc
+  isolatedVPC: true
+  eksControlPlane: false
