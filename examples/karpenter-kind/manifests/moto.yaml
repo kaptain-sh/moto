@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: moto-lab
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: moto
+  namespace: moto-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: moto
+  template:
+    metadata:
+      labels:
+        app: moto
+    spec:
+      enableServiceLinks: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: moto
+          image: moto-kind-lab:local
+          imagePullPolicy: Never
+          env:
+            - name: MOTO_EKS_CLUSTER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-cluster
+                  key: endpoint
+            - name: MOTO_EKS_CLUSTER_CA
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-cluster
+                  key: certificate-authority
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet:
+              path: /moto-api/
+              port: 5000
+            periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: moto
+  namespace: moto-lab
+spec:
+  selector:
+    app: moto
+  ports:
+    - port: 5000
+      targetPort: 5000

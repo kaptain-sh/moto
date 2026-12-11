@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from moto.core.base_backend import BackendDict, BaseBackend
@@ -123,10 +124,16 @@ class Cluster:
             region=region_name,
             name=name,
         )
-        self.certificate_authority = {"data": random.get_random_string(1400)}
+        self.certificate_authority = {
+            "data": os.environ.get(
+                "MOTO_EKS_CLUSTER_CA", random.get_random_string(1400)
+            )
+        }
         self.created_at = utcnow()
         self.identity = {"oidc": {"issuer": ISSUER_TEMPLATE.format(region=region_name)}}
-        self.endpoint = ENDPOINT_TEMPLATE.format(region=region_name)
+        self.endpoint = os.environ.get(
+            "MOTO_EKS_CLUSTER_ENDPOINT", ENDPOINT_TEMPLATE.format(region=region_name)
+        )
 
         self.kubernetes_network_config = (
             kubernetes_network_config or DEFAULT_KUBERNETES_NETWORK_CONFIG

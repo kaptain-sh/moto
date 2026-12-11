@@ -109,7 +109,7 @@ class Fleet(TaggedEC2Resource):
                 self.launch_specs.append(
                     SpotFleetLaunchSpec(
                         ebs_optimized=spec.get("EbsOptimized"),
-                        group_set=spec.get("GroupSet", []),
+                        group_set=self._get_security_groups(spec),
                         iam_instance_profile=spec.get("IamInstanceProfile"),
                         image_id=spec["ImageId"],
                         instance_type=spec["InstanceType"],
@@ -151,6 +151,17 @@ class Fleet(TaggedEC2Resource):
                 self.create_on_demand_requests(remaining_capacity)
             elif default_capacity == "spot":
                 self.create_spot_requests(remaining_capacity)
+
+    @staticmethod
+    def _get_security_groups(spec: dict[str, Any]) -> list[str]:
+        for interface in spec.get("NetworkInterfaces", []):
+            if int(interface.get("DeviceIndex", 0)) == 0:
+                return interface.get("Groups", [])
+        return (
+            spec.get("SecurityGroupIds")
+            or spec.get("SecurityGroups")
+            or spec.get("GroupSet", [])
+        )
 
     @property
     def type(self) -> str:

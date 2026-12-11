@@ -65,6 +65,10 @@ With the decorator wrapping the test, all the calls to s3 are automatically mock
 For a full list of which services and features are covered, please see our [implementation coverage](https://github.com/getmoto/moto/blob/master/IMPLEMENTATION_COVERAGE.md).
 
 
+### AWS autoscaler development on Kind
+
+This fork includes an opt-in [AL2023 Kind, Moto, and KWOK test environment](examples/karpenter-kind/README.md). Start it with `./examples/karpenter-kind/scripts/up.sh` and deploy an autoscaler using its normal AWS APIs and nodeadm bootstrap configuration. An unmodified Karpenter AWS reference controller is available separately.
+
 ### Documentation
 The full documentation can be found here:
 

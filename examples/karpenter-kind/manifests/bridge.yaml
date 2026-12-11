@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ec2-node-bridge
+  namespace: moto-lab
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: moto-lab-ec2-node-bridge
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/status]
+    verbs: [get, list, create, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: moto-lab-ec2-node-bridge
+subjects:
+  - kind: ServiceAccount
+    name: ec2-node-bridge
+    namespace: moto-lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: moto-lab-ec2-node-bridge
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ec2-node-bridge
+  namespace: moto-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ec2-node-bridge
+  template:
+    metadata:
+      labels:
+        app: ec2-node-bridge
+    spec:
+      serviceAccountName: ec2-node-bridge
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: ""
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: bridge
+          image: moto-kind-lab:local
+          imagePullPolicy: Never
+          command: [python, -u, /app/bridge.py]
+          env:
+            - name: MOTO_ENDPOINT
+              value: http://moto.moto-lab.svc:5000
+            - name: LAB_NAME
+              value: __LAB_NAME__
+            - name: AWS_REGION
+              value: us-east-1
+            - name: CLUSTER_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: lab-cluster
+                  key: endpoint
+          volumeMounts:
+            - name: code
+              mountPath: /app
+      volumes:
+        - name: code
+          configMap:
+            name: ec2-node-bridge

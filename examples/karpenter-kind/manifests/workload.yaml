@@ -1,0 +1,54 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: mock
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: mock
+      requirements:
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: [m5.large]
+        - key: topology.kubernetes.io/zone
+          operator: In
+          values: [us-east-1a]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: [on-demand]
+      expireAfter: Never
+  limits:
+    cpu: "8"
+  disruption:
+    budgets:
+      - nodes: "100%"
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 10s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inflate
+  namespace: default
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: inflate
+  template:
+    metadata:
+      labels:
+        app: inflate
+    spec:
+      nodeSelector:
+        karpenter.sh/nodepool: mock
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
